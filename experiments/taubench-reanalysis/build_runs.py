@@ -11,6 +11,7 @@ import csv
 import statistics
 import sys
 from dataclasses import dataclass, replace
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -18,7 +19,7 @@ import tiktoken
 
 from burnscope.importers.taubench import TauRun, load_runs, load_tools
 from burnscope.models import TokenUsage
-from burnscope.pricing import ModelPrice, cost_of, load_pricing
+from burnscope.pricing import PricePeriod, cost_of, load_pricing
 from burnscope.tokens import (
     CLAUDE_35_SONNET_FORMAT,
     OPENAI_FORMAT,
@@ -32,6 +33,9 @@ HERE = Path(__file__).parent
 TAU_BENCH = HERE / "data" / "tau-bench"
 RESULTS = HERE / "results" / "runs.csv"
 DOMAINS = ["airline", "retail"]
+# Run dates are not recorded. The study's prices have no effective dates, so any
+# date gives the same price; this is the day tau-bench published the GPT-4o results.
+PRICE_DATE = date(2024, 10, 7)
 
 
 @dataclass(frozen=True)
@@ -130,8 +134,8 @@ def run_row(
     domain: str,
     usage: TokenUsage,
     uniform_usage: TokenUsage,
-    main: ModelPrice,
-    alt: ModelPrice | None,
+    main: PricePeriod,
+    alt: PricePeriod | None,
 ) -> dict[str, object]:
     """One CSV row for one run. Token columns use the main counting method."""
     user_cost = run.user_cost if setup.user_cost_is_dollars else None
@@ -162,8 +166,12 @@ def build() -> list[dict[str, object]]:
     count = o200k_counter()
     rows: list[dict[str, object]] = []
     for setup in MODELS:
-        main = pricing.price_for(*setup.main_price)
-        alt = None if setup.alt_price is None else pricing.price_for(*setup.alt_price)
+        main = pricing.price_for(*setup.main_price, on=PRICE_DATE).period
+        alt = (
+            None
+            if setup.alt_price is None
+            else pricing.price_for(*setup.alt_price, on=PRICE_DATE).period
+        )
         for domain in DOMAINS:
             tools = load_tools(TAU_BENCH / "tau_bench" / "envs" / domain / "tools")
             main_tokens = tool_definition_tokens(tools, count, setup.fmt)

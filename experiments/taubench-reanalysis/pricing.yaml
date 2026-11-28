@@ -1,31 +1,36 @@
 # Prices for the tau-bench re-analysis, in US dollars per million tokens.
 # Standard (non-batch) API prices in effect when the runs were made (late 2024).
 # These model versions are no longer on the live pricing pages, so each source
-# is an archived copy of the official page (Wayback Machine).
+# is an archived copy of the official page (Wayback Machine). The prices have no
+# effective dates: each applies to every run date.
 currency: USD
+price_basis: list price in late 2024, Standard tier
 providers:
   anthropic:
     models:
-      claude-3-5-sonnet-20241022:
-        input: 3.00
-        output: 15.00
+      "claude-3-5-sonnet-20241022":
         source: https://web.archive.org/web/20241113202656/https://docs.anthropic.com/en/docs/about-claude/models
         checked: 2026-11-17
         verified: true
+        prices:
+          - input: 3.00
+            output: 15.00
   openai:
     models:
-      # Main assumption: the runs come from the 2024 tau-bench paper.
-      gpt-4o-2024-05-13:
-        input: 5.00
-        output: 15.00
+      # Main column: the higher of the two possible GPT-4o prices.
+      "gpt-4o-2024-05-13":
         source: https://web.archive.org/web/20241115053932/https://openai.com/api/pricing/
         checked: 2026-11-17
         verified: true
-      # Sensitivity check: the later, cheaper GPT-4o snapshot.
-      gpt-4o-2024-08-06:
-        input: 2.50
-        cached_input: 1.25
-        output: 10.00
+        prices:
+          - input: 5.00
+            output: 15.00
+      # Alternative column: the later, cheaper GPT-4o snapshot.
+      "gpt-4o-2024-08-06":
         source: https://web.archive.org/web/20241115053932/https://openai.com/api/pricing/
         checked: 2026-11-17
         verified: true
+        prices:
+          - input: 2.50
+            cached_input: 1.25
+            output: 10.00
