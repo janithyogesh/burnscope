@@ -1,0 +1,51 @@
+# Bundled price list for burnscope, in US dollars per million tokens.
+#
+# These are PAID-TIER LIST PRICES (Standard tier), even if you run on a free tier:
+# they show what the same calls would cost if you were paying. Format and rules:
+# see src/burnscope/pricing.py. Check with `burnscope pricing`.
+#
+# Excluded on purpose:
+# - groq qwen/qwen3.8-27b: a preview model, which can be removed at short notice.
+# - groq Llama models: no public per-token price ("Contact Sales").
+# - gemini-2.5-flash / gemini-2.5-pro: deprecated, rerouted to other models from 2026-12-01.
+# - Gemma 4 on Google AI Studio: free tier only, no paid price.
+# - Ollama (local) models: not added yet.
+currency: USD
+price_basis: paid-tier list price, Standard tier
+providers:
+  groq:
+    models:
+      "openai/gpt-oss-120b":
+        source: https://console.groq.com/docs/model/openai/gpt-oss-120b
+        checked: 2026-11-28
+        prices:
+          - input: 0.15
+            cached_input: 0.075     # 50% cached-input discount (console.groq.com/docs/prompt-caching)
+            output: 0.60
+      "openai/gpt-oss-20b":
+        source: https://console.groq.com/docs/model/openai/gpt-oss-20b
+        checked: 2026-11-28
+        prices:
+          - input: 0.075
+            cached_input: 0.0375    # page shows $0.037 (rounded); 50% of $0.075 per the caching page
+            output: 0.30
+  google:
+    models:
+      "gemini-3.8-flash":
+        source: https://aistudio.google.com/docs/pricing
+        checked: 2026-11-28
+        prices:
+          - input: 0.75
+            cached_input: 0.075     # context caching storage ($/hour) is not included
+            output: 3.75            # includes thinking tokens
+          - effective_from: 2027-01-01
+            input: 1.50
+            cached_input: 0.15
+            output: 7.50
+      "gemini-3.1-flash-lite":
+        source: https://aistudio.google.com/docs/pricing
+        checked: 2026-11-28
+        prices:
+          - input: 0.25             # text / image / video; audio input is priced differently
+            cached_input: 0.025
+            output: 1.50            # includes thinking tokens
