@@ -13,6 +13,8 @@ class ToolCall(BaseModel):
     name: str
     arguments: str
     """The tool's arguments as JSON text, exactly as the model wrote them."""
+    id: str | None = None
+    """The provider's ID for this call; the tool's result is sent back with the same ID."""
 
 
 class ChatMessage(BaseModel):
