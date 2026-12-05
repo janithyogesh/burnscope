@@ -1,0 +1,45 @@
+{
+  "probe": "reasoning",
+  "provider": "google",
+  "base_url": "https://generativelanguage.googleapis.com/v1beta/openai/",
+  "requested_model": "gemini-3.1-flash-lite",
+  "started_at": "2026-12-05T13:40:19.777091+00:00",
+  "latency_s": 2.216,
+  "status": 200,
+  "request": {
+    "messages": [
+      {
+        "role": "user",
+        "content": "A shelf holds 12 books. Three shelves are full and a fourth is half full. How many books? Answer with the number only."
+      }
+    ],
+    "reasoning_effort": "low"
+  },
+  "headers": {},
+  "body": {
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+          "content": "42",
+          "extra_content": {
+            "google": {
+              "thought_signature": "EucECuQEAVjVB3t8Wr12oHCLEzVs/d0JzrQYm6b0rh+41IQEXVIMFvI/1Cuz8OqtQB2UJnqmhRm5jVvfAVMJFM3qtwavZ2xZ4XDE2xZiTG3YQq3SKe6SZ9iNByfLbfRPTsrYbuZegAZ2AJmk3FPzh55wNRLAnW2QsVehnvyDox41PT5IKvcw3cWzaSZAqCiLhBiG3j92Uct7Z+p6rOdFwIGouZeLixbH1Z+n/9QoVSVI+Az0dVxKsYdOdng1UwdAiM1e/ZAMCwDhUD5qV7dx6g1ekYa2ngSlYYyTz9xi20fNcRuOSNWJIi/JeCg4PSDxRN9v9/1tQvkKZDYzjUzUTavqsyIUCBDmOJvXvxShgNvpz2HnbgyqdsOyMmXy34HmbqLo0N8t6li84R5264Z0oTqqCFs1+F6qQRb+oxJ2MQ7ze1Fi0JDBBeMit+SKx/5T70t0ew4PgZ1NBISPylGWGO+rcgw6/ErWPeZRDWQo62xXbMwgv8xfXkEi1UeoGESN9Dl7Q2bzJQ8KqeDcS0QryGiQpfqnhvY2kwCI4QgksItekYIrAOmFKD7BaKv6msijBRfMZpwlovqILDANgW7cw/S4fE7TT+frjIptCTmvmkwWC+XDvQzZhh++X6sdG0ZS7hr1cFHzfTQbAUxyWBk5yFq1L0/VmzTa05h7ZwX30EX01fPiAqHAqhe0vbHh+xvWHI/+ItwtMZm6HMt1TgFOzO7Udmxx3N2gFswRbAJWDW3VoZj7rvN8Ppo0hcXAgt7Nz2azJi7c+/kl54Eo9y60fxsH1ohMcuSYX/QNa/ejm001bVVys6kVXkC5"
+            }
+          },
+          "role": "assistant"
+        }
+      }
+    ],
+    "created": 1796478022,
+    "id": "RBQUa8GVFtmsg8UPmqH0sQ8",
+    "model": "gemini-3.1-flash-lite",
+    "object": "chat.completion",
+    "usage": {
+      "completion_tokens": 2,
+      "prompt_tokens": 30,
+      "total_tokens": 172
+    }
+  }
+}

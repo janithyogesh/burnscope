@@ -1,0 +1,62 @@
+{
+  "probe": "short",
+  "provider": "groq",
+  "base_url": "https://api.groq.com/openai/v1",
+  "requested_model": "openai/gpt-oss-20b",
+  "started_at": "2026-12-05T13:40:21.997777+00:00",
+  "latency_s": 0.762,
+  "status": 200,
+  "request": {
+    "messages": [
+      {
+        "role": "user",
+        "content": "Reply with one word: hello."
+      }
+    ]
+  },
+  "headers": {
+    "x-ratelimit-limit-requests": "1000",
+    "x-ratelimit-limit-tokens": "8000",
+    "x-ratelimit-remaining-requests": "999",
+    "x-ratelimit-remaining-tokens": "7767",
+    "x-ratelimit-reset-requests": "1m26.4s",
+    "x-ratelimit-reset-tokens": "1.747s"
+  },
+  "body": {
+    "id": "chatcmpl-4a717b64-be78-442b-b897-3a13f845ee8e",
+    "object": "chat.completion",
+    "created": 1796478022,
+    "model": "openai/gpt-oss-20b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "hello",
+          "reasoning": "User says: \"Reply with one word: hello.\" They want me to reply with one word: hello. That is ambiguous: do they want me to reply with the word \"hello\"? I think they want me to respond with exactly \"hello\" as the only word. So answer: hello."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.384256695,
+      "prompt_tokens": 78,
+      "prompt_time": 0.008392632,
+      "completion_tokens": 71,
+      "completion_time": 0.082845309,
+      "total_tokens": 149,
+      "total_time": 0.091237941,
+      "completion_tokens_details": {
+        "reasoning_tokens": 61
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_3023a70d60",
+    "x_groq": {
+      "id": "req_01m936ycrzejd8hd242xypr9ww",
+      "seed": 1983679335
+    },
+    "service_tier": "on_demand"
+  }
+}

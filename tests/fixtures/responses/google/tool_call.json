@@ -1,0 +1,75 @@
+{
+  "probe": "tool_call",
+  "provider": "google",
+  "base_url": "https://generativelanguage.googleapis.com/v1beta/openai/",
+  "requested_model": "gemini-3.1-flash-lite",
+  "started_at": "2026-12-05T13:39:46.507552+00:00",
+  "latency_s": 3.112,
+  "status": 200,
+  "request": {
+    "messages": [
+      {
+        "role": "user",
+        "content": "What's the weather in Colombo?"
+      }
+    ],
+    "tools": [
+      {
+        "type": "function",
+        "function": {
+          "name": "get_weather",
+          "description": "Get the current weather for a city.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "city": {
+                "type": "string",
+                "description": "City name"
+              }
+            },
+            "required": [
+              "city"
+            ]
+          }
+        }
+      }
+    ],
+    "tool_choice": "auto"
+  },
+  "headers": {},
+  "body": {
+    "choices": [
+      {
+        "finish_reason": "tool_calls",
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "tool_calls": [
+            {
+              "extra_content": {
+                "google": {
+                  "thought_signature": "ErYBCrMBAVjVB3sk1hypq6jik8q4ZCPijAKGCU/q9ugGhRme7YMY5j1JsQ2X/xYynXnmT2jbYG2VP+OIPnq2zv9QkJ+evZesCPWqSo7Cc/C/CBJrUEguxLiiBLjCNQrggiyjmXKhxvIQRZWJxgWTkl3scpf5TSq1mn2mR7WdXLp8PojOeAbr2yPan7mJYbSigx4P098n8filU0KCAMWMKMCum5sctrH8cQYZBCmb9Iwuf3Hu2yEVL20="
+                }
+              },
+              "function": {
+                "arguments": "{\"city\":\"Colombo\"}",
+                "name": "get_weather"
+              },
+              "id": "call_9887408932558866327",
+              "type": "function"
+            }
+          ]
+        }
+      }
+    ],
+    "created": 1796477989,
+    "id": "IxQUa5SiBazcg8UP-Yj6yA0",
+    "model": "gemini-3.1-flash-lite",
+    "object": "chat.completion",
+    "usage": {
+      "completion_tokens": 16,
+      "prompt_tokens": 61,
+      "total_tokens": 77
+    }
+  }
+}

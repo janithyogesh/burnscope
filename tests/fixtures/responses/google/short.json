@@ -1,0 +1,44 @@
+{
+  "probe": "short",
+  "provider": "google",
+  "base_url": "https://generativelanguage.googleapis.com/v1beta/openai/",
+  "requested_model": "gemini-3.1-flash-lite",
+  "started_at": "2026-12-05T13:38:07.406209+00:00",
+  "latency_s": 2.87,
+  "status": 200,
+  "request": {
+    "messages": [
+      {
+        "role": "user",
+        "content": "Reply with one word: hello."
+      }
+    ]
+  },
+  "headers": {},
+  "body": {
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+          "content": "Hello.",
+          "extra_content": {
+            "google": {
+              "thought_signature": "ErcBCrQBAVjVB3sdO0qY1M76cz65c7E2soqZ7CVL4AY2WfEDsiPnroD+KKeAUeCQUO1QnXd7rWKq8xXBIfeMLZyTHSMnJJ3Mwy8l4+wyLYFbazGoE+CoQn7IZ5jwSXnIt+9JeoJWjXQUcNHRe7M0Q1x+k1SK1ZHeILjmNCrZ16TuxJ++cLngl3pwq9Dgr/0yS+b1xnC6aOSgt9FfqZQ8ibTCUdQOdI5UaahIlz+knZKEDqMRtS3PWcYS"
+            }
+          },
+          "role": "assistant"
+        }
+      }
+    ],
+    "created": 1796477890,
+    "id": "wRMUa__6Eu6N694P996diAY",
+    "model": "gemini-3.1-flash-lite",
+    "object": "chat.completion",
+    "usage": {
+      "completion_tokens": 2,
+      "prompt_tokens": 8,
+      "total_tokens": 10
+    }
+  }
+}

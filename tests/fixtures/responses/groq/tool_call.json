@@ -1,0 +1,93 @@
+{
+  "probe": "tool_call",
+  "provider": "groq",
+  "base_url": "https://api.groq.com/openai/v1",
+  "requested_model": "openai/gpt-oss-20b",
+  "started_at": "2026-12-05T13:41:55.592677+00:00",
+  "latency_s": 0.664,
+  "status": 200,
+  "request": {
+    "messages": [
+      {
+        "role": "user",
+        "content": "What's the weather in Colombo?"
+      }
+    ],
+    "tools": [
+      {
+        "type": "function",
+        "function": {
+          "name": "get_weather",
+          "description": "Get the current weather for a city.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "city": {
+                "type": "string",
+                "description": "City name"
+              }
+            },
+            "required": [
+              "city"
+            ]
+          }
+        }
+      }
+    ],
+    "tool_choice": "auto"
+  },
+  "headers": {
+    "x-ratelimit-limit-requests": "1000",
+    "x-ratelimit-limit-tokens": "8000",
+    "x-ratelimit-remaining-requests": "996",
+    "x-ratelimit-remaining-tokens": "7330",
+    "x-ratelimit-reset-requests": "5m45.6s",
+    "x-ratelimit-reset-tokens": "5.025s"
+  },
+  "body": {
+    "id": "chatcmpl-67a9d3f9-f990-4728-ae1c-e06d2b959b45",
+    "object": "chat.completion",
+    "created": 1796478116,
+    "model": "openai/gpt-oss-20b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "reasoning": "The user asks for weather in Colombo. We need to use the get_weather function. The city name is \"Colombo\". We'll call the function.",
+          "tool_calls": [
+            {
+              "id": "fc_4d3bcb95-688a-4ebe-abd6-d43a0428f4e3",
+              "type": "function",
+              "function": {
+                "name": "get_weather",
+                "arguments": "{\"city\":\"Colombo\"}"
+              }
+            }
+          ]
+        },
+        "logprobs": null,
+        "finish_reason": "tool_calls"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.366076689,
+      "prompt_tokens": 130,
+      "prompt_time": 0.006418819,
+      "completion_tokens": 55,
+      "completion_time": 0.056649065,
+      "total_tokens": 185,
+      "total_time": 0.063067884,
+      "completion_tokens_details": {
+        "reasoning_tokens": 31
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_ce54c53bd5",
+    "x_groq": {
+      "id": "req_01m937185dejyvg43fzdeepy23",
+      "seed": 1297239522
+    },
+    "service_tier": "on_demand"
+  }
+}

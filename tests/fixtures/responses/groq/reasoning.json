@@ -1,0 +1,63 @@
+{
+  "probe": "reasoning",
+  "provider": "groq",
+  "base_url": "https://api.groq.com/openai/v1",
+  "requested_model": "openai/gpt-oss-20b",
+  "started_at": "2026-12-05T13:42:26.259049+00:00",
+  "latency_s": 0.693,
+  "status": 200,
+  "request": {
+    "messages": [
+      {
+        "role": "user",
+        "content": "A shelf holds 12 books. Three shelves are full and a fourth is half full. How many books? Answer with the number only."
+      }
+    ],
+    "reasoning_effort": "low"
+  },
+  "headers": {
+    "x-ratelimit-limit-requests": "1000",
+    "x-ratelimit-limit-tokens": "8000",
+    "x-ratelimit-remaining-requests": "995",
+    "x-ratelimit-remaining-tokens": "7361",
+    "x-ratelimit-reset-requests": "7m12s",
+    "x-ratelimit-reset-tokens": "4.792s"
+  },
+  "body": {
+    "id": "chatcmpl-d7dabb9a-7461-41fb-9d46-276c3544b268",
+    "object": "chat.completion",
+    "created": 1796478147,
+    "model": "openai/gpt-oss-20b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "42",
+          "reasoning": "We have 3 full shelves, each full presumably 12? Wait question: \"A shelf holds 12 books.\" Means one shelf capacity 12. There are 4 shelves: three full, one half full. So total books = 3*12 + 6 = 42."
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.367549671,
+      "prompt_tokens": 99,
+      "prompt_time": 0.005641387,
+      "completion_tokens": 70,
+      "completion_time": 0.073863882,
+      "total_tokens": 169,
+      "total_time": 0.079505269,
+      "completion_tokens_details": {
+        "reasoning_tokens": 60
+      }
+    },
+    "usage_breakdown": null,
+    "system_fingerprint": "fp_487ff4efc6",
+    "x_groq": {
+      "id": "req_01m9372642efsrtabvjrphpge1",
+      "seed": 363045088
+    },
+    "service_tier": "on_demand"
+  }
+}
