@@ -5,8 +5,9 @@
 
 **Find where your AI agent burns money, and how to fix it.**
 
-> **Status: early development.** Only `burnscope --version` and `burnscope pricing` work
-> so far. This README describes what Version 1 will do.
+> **Status: early development.** `burnscope --version` and `burnscope pricing` work, and
+> the Python API can already call Groq and Gemini and record every call. This README
+> describes what Version 1 will do.
 
 ## What it will do
 
@@ -71,6 +72,54 @@ Known limitations: Standard tier only (no batch, flex or priority prices), no lo
 price tiers, no per-hour cache storage cost, no grounding or other tool fees, and
 text-token prices only.
 
+## Recording model calls
+
+burnscope calls Groq and Google AI Studio (Gemini) through their OpenAI-compatible APIs
+(using the `openai` Python package, pointed at each provider's own address) and keeps a
+record of every call: UTC start time, latency, retries and time spent waiting, tokens of
+each kind, the raw usage report, why the model stopped, tool calls with their arguments,
+the full request, and the model the API says answered (with a warning if it differs from
+the one requested).
+
+### API keys
+
+Both providers have free API keys that need no credit card:
+[Groq](https://console.groq.com/keys) and
+[Google AI Studio](https://aistudio.google.com/api-keys). Put them in a `.env` file in
+the project folder (it is git-ignored) or in environment variables:
+
+```
+GROQ_API_KEY=...
+GEMINI_API_KEY=...
+```
+
+Keys are never printed, logged or saved. On Gemini's free tier, Google may use your
+prompts to improve its products, so only send test data.
+
+### How tokens are counted
+
+Providers report `prompt_tokens`, `completion_tokens` and `total_tokens`, but they differ
+in what those include. burnscope splits them into non-overlapping kinds so no token is
+counted twice or missed. Measured on real responses in December 2026
+([recorded responses](tests/fixtures/responses)):
+
+| | cached input | reasoning (thinking) |
+|---|---|---|
+| Groq | inside `prompt_tokens` | inside `completion_tokens`, reported as `reasoning_tokens` |
+| Gemini | inside `prompt_tokens` | **not** in `completion_tokens` and not reported; only visible as `total − prompt − completion` |
+
+The rule burnscope uses: the parts must add up to `total_tokens`. Any gap is hidden
+reasoning; numbers that can't add up are an error, never a silent guess. A cache
+report that is missing means 0 cached tokens.
+
+### Rate limits
+
+Free tiers have tight limits, so a 429 ("too many requests") is retried: burnscope waits
+as long as the provider asks (Groq's `retry-after`, Gemini's `retryDelay`), otherwise
+1s, 2s, 4s, ... with some randomness. If asked to wait more than a minute (likely a
+daily limit), it stops with a clear message. A bad key or unknown model is never
+retried.
+
 ## Development
 
 Requires [uv](https://docs.astral.sh/uv/) and Python 3.11+.
@@ -85,6 +134,13 @@ uv run pytest               # tests
 uv run ruff check           # lint
 uv run ruff format          # format
 uv run mypy                 # type check (strict)
+```
+
+Tests never use the network. To re-record the provider responses the tests use (about
+10 tiny real calls, needs the API keys above):
+
+```bash
+uv run python scripts/probe_usage.py
 ```
 
 ## License
