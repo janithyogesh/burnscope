@@ -31,7 +31,7 @@ select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
 
 [tool.mypy]
 strict = true
-files = ["src", "tests", "experiments", "scripts"]
+files = ["src", "tests", "experiments", "scripts", "examples"]
 exclude = ["experiments/[^/]+/data/"]   # downloaded third-party code, not ours
 plugins = ["pydantic.mypy"]
 

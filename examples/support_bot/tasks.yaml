@@ -1,0 +1,20 @@
+name: support-bot
+description: >
+  Customer questions for the Lantern Lane Books help bot (a made-up shop). Each task
+  needs at least one tool call; two need both tools.
+tasks:
+  - id: order-status
+    input: Hi, where is my order 1042 and when will it arrive?
+    check: {python: "checks.py:order_status_ok"}
+
+  - id: gift-card-return
+    input: >
+      I want to return the book from order 1093. Can I still do that, and how will I
+      get my money back?
+    check: {python: "checks.py:gift_card_return_ok"}
+    notes: Paid with a gift card, so the refund goes back to the gift card.
+
+  - id: damaged-book
+    input: My order 1077 arrived with a torn cover. What can I do?
+    check: {python: "checks.py:damaged_book_ok"}
+    notes: Needs the damaged-items policy (photo within 7 days, free replacement).
