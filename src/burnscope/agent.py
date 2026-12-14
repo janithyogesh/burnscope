@@ -12,7 +12,11 @@ every call. The model under test is chosen by burnscope (`ctx.model`), which let
 same agent run on several models.
 """
 
+import importlib.util
+import inspect
+import sys
 from collections.abc import Awaitable, Callable, Mapping, Sequence
+from pathlib import Path
 from typing import Any, Protocol
 
 from burnscope.recorder import CallRecord, RunRecording
@@ -64,6 +68,45 @@ class AgentContext:
 
 Agent = Callable[[str, AgentContext], Awaitable[str | None]]
 """An agent: (task input, context) -> final answer, or None if it has none."""
+
+
+class AgentLoadError(ValueError):
+    """An agent given as 'file.py:function' couldn't be loaded."""
+
+
+def load_agent(spec: str) -> Agent:
+    """Load an agent given as 'path/to/agent.py:function_name'.
+
+    The file's folder is added to the import path, so the agent can import files next
+    to it (as the example's `agent.py` imports `shop.py`).
+    """
+    file, _, name = spec.rpartition(":")
+    path = Path(file)
+    if not file.endswith(".py") or not name:
+        raise AgentLoadError(f"{spec!r} should be 'file.py:function', e.g. 'agent.py:my_agent'.")
+    if not path.is_file():
+        raise AgentLoadError(f"Agent file not found: {path}")
+    folder = str(path.resolve().parent)
+    if folder not in sys.path:
+        sys.path.insert(0, folder)
+    module_name = f"burnscope_agent_{abs(hash(str(path.resolve())))}"
+    module_spec = importlib.util.spec_from_file_location(module_name, path)
+    if module_spec is None or module_spec.loader is None:
+        raise AgentLoadError(f"Can't import {path} as Python.")
+    module = importlib.util.module_from_spec(module_spec)
+    sys.modules[module_name] = module
+    try:
+        module_spec.loader.exec_module(module)
+    except Exception as error:
+        raise AgentLoadError(f"Importing {path} failed: {type(error).__name__}: {error}") from None
+    function = getattr(module, name, None)
+    if function is None or not inspect.iscoroutinefunction(function):
+        raise AgentLoadError(
+            f"{path} has no async function {name!r}. An agent is "
+            "'async def agent(task_input, ctx) -> str | None'."
+        )
+    agent: Agent = function
+    return agent
 
 
 def reply_message(record: CallRecord) -> dict[str, Any]:

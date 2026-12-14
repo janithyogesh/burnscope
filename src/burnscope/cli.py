@@ -1,5 +1,6 @@
 """Command-line interface for burnscope."""
 
+import asyncio
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Annotated
@@ -9,8 +10,14 @@ from rich.console import Console
 from rich.table import Table
 
 from burnscope import __version__
+from burnscope.agent import load_agent
+from burnscope.api_keys import MissingApiKeyError, load_api_key
 from burnscope.data import load_default_pricing
 from burnscope.pricing import ModelEntry, PricePeriod, PricingError, PricingTable, load_pricing
+from burnscope.providers.openai_compat import ChatClient
+from burnscope.providers.registry import get_provider
+from burnscope.runner import RunPlan, RunResult, Target, run_all
+from burnscope.tasks import load_tasks
 
 STALE_AFTER_DAYS = 30  # warn when a price was last checked longer ago than this
 UPCOMING_WITHIN_DAYS = 60  # warn about price changes this close to the chosen date
@@ -73,6 +80,92 @@ def pricing(
         console.print(f"[yellow]Warning:[/yellow] {warning}")
     if not warnings:
         console.print("No warnings.")
+
+
+@app.command()
+def run(
+    tasks: Annotated[Path, typer.Argument(help="Task file (YAML).")],
+    agent: Annotated[str, typer.Option(help="The agent, as 'path/to/agent.py:function'.")],
+    model: Annotated[
+        list[str],
+        typer.Option(help="Model to run on, as 'provider/model'. Repeat for several."),
+    ],
+    repeats: Annotated[int, typer.Option(min=1, help="Runs per task and model.")] = 2,
+    max_cost: Annotated[
+        float | None,
+        typer.Option(help="Stop starting runs once they'd cost this much (USD, list price)."),
+    ] = None,
+    env_file: Annotated[Path, typer.Option(help="File with API keys.")] = Path(".env"),
+) -> None:
+    """Run an agent on a task file, several times, on one or more models."""
+    console = Console(width=140)
+    try:
+        task_file = load_tasks(tasks)
+        agent_fn = load_agent(agent)
+        plan = RunPlan(
+            targets=tuple(Target.parse(m) for m in model), repeats=repeats, max_cost_usd=max_cost
+        )
+        backends = {
+            provider: ChatClient(
+                get_provider(provider), load_api_key(get_provider(provider), env_file)
+            )
+            for provider in sorted({t.provider for t in plan.targets})
+        }
+        table = load_default_pricing()
+    except (ValueError, MissingApiKeyError) as error:
+        # TaskFileError, AgentLoadError, UnknownProviderError and bad plans are ValueErrors.
+        typer.echo(f"Error: {error}", err=True)
+        raise typer.Exit(1) from None
+
+    total = plan.run_count(task_file)
+    console.print(
+        f"Running {agent} on {len(task_file.tasks)} tasks x {repeats} repeats x "
+        f"{len(plan.targets)} models = {total} runs. Costs are paid-tier list prices."
+    )
+    first_cost: dict[Target, float] = {}
+    done = 0
+
+    def progress(result: RunResult) -> None:
+        nonlocal done
+        done += 1
+        cost = "-" if result.cost_usd is None else f"${result.cost_usd:.5f}"
+        why = result.error if result.error else (result.check.reason if result.check else "")
+        console.print(
+            f"[{done}/{total}] {result.status.upper():7} {result.task_id:18} "
+            f"{result.target!s:32} #{result.repeat}  {len(result.recording.calls)} calls  "
+            f"{cost:>10}  {result.duration_s:5.1f}s  {why}",
+            markup=False,
+            highlight=False,
+        )
+        if result.cost_usd is not None and result.target not in first_cost:
+            first_cost[result.target] = result.cost_usd
+            runs = total // len(plan.targets)
+            console.print(
+                f"    estimate for all {runs} runs on {result.target}: "
+                f"about ${result.cost_usd * runs:.4f}",
+                markup=False,
+                highlight=False,
+            )
+
+    results = asyncio.run(run_all(agent_fn, task_file, plan, backends, table, on_result=progress))
+    console.print(_run_summary(results, plan))
+
+
+def _run_summary(results: list[RunResult], plan: RunPlan) -> Table:
+    summary = Table("model", "runs", "passed", "failed", "errors", "skipped", "cost (list price)")
+    for target in plan.targets:
+        mine = [r for r in results if r.target == target]
+        costs = [r.cost_usd for r in mine if r.cost_usd is not None]
+        counts = {
+            s: sum(r.status == s for r in mine) for s in ("passed", "failed", "error", "skipped")
+        }
+        summary.add_row(
+            str(target),
+            str(len(mine)),
+            *(str(counts[s]) for s in ("passed", "failed", "error", "skipped")),
+            f"${sum(costs):.5f}" if costs else "-",
+        )
+    return summary
 
 
 def _price_table(table: PricingTable, day: date, today: date) -> Table:

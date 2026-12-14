@@ -138,3 +138,34 @@ def test_pricing_uses_the_bundled_file_by_default() -> None:
     assert code == 0
     assert "groq/openai/gpt-oss-120b" in output
     assert "google/gemini-3.8-flash" in output
+
+
+# --- burnscope run ------------------------------------------------------------------
+
+
+def test_run_with_a_missing_task_file_exits_with_an_error(tmp_path: Path) -> None:
+    result = runner.invoke(
+        app,
+        ["run", str(tmp_path / "nope.yaml"), "--agent", "a.py:f", "--model", "groq/x"],
+    )
+
+    assert result.exit_code == 1
+    assert "Task file not found" in plain(result.output)
+
+
+def test_run_with_a_bad_model_name_exits_with_an_error() -> None:
+    example = Path(__file__).resolve().parent.parent / "examples" / "support_bot"
+    result = runner.invoke(
+        app,
+        [
+            "run",
+            str(example / "tasks.yaml"),
+            "--agent",
+            f"{example / 'agent.py'}:naive_agent",
+            "--model",
+            "gemini-3.1-flash-lite",
+        ],
+    )
+
+    assert result.exit_code == 1
+    assert "should be 'provider/model'" in plain(result.output)
