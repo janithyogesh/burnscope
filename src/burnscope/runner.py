@@ -10,7 +10,7 @@ A run ends in one of four states:
 - passed / failed: the agent answered and the task's check decided.
 - error: the agent crashed or a call failed; the calls made so far are kept, because
   they still cost money.
-- skipped: not started, because the spend cap was reached or the provider stopped
+- skipped: not started, because the spend cap was reached or the model stopped
   answering (for example a daily limit).
 """
 
@@ -137,7 +137,7 @@ async def run_all(
     ]
     results: dict[int, RunResult] = {}
     spent = 0.0
-    stopped: dict[str, str] = {}  # provider -> why its remaining runs are skipped
+    stopped: dict[Target, str] = {}  # model -> why its remaining runs are skipped
 
     async def one(repeat: int, task: Task, target: Target) -> RunResult:
         nonlocal spent
@@ -150,8 +150,8 @@ async def run_all(
         if plan.max_cost_usd is not None and spent >= plan.max_cost_usd:
             reason = f"spend cap of ${plan.max_cost_usd:g} reached (${spent:.4f} so far)"
             return RunResult(**base, status="skipped", error=reason)
-        if target.provider in stopped:
-            return RunResult(**base, status="skipped", error=stopped[target.provider])
+        if target in stopped:
+            return RunResult(**base, status="skipped", error=stopped[target])
 
         ctx = AgentContext(
             backends[target.provider], target.model, max_calls=plan.max_calls_per_run
@@ -165,7 +165,7 @@ async def run_all(
         except ProviderCallError as failure:
             error = str(failure)
             if failure.status == 429:
-                stopped[target.provider] = f"{target.provider} stopped answering: {failure}"
+                stopped[target] = f"{target} stopped answering: {failure}"
         except Exception as failure:
             error = f"{type(failure).__name__}: {failure}"
         else:

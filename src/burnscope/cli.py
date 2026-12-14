@@ -17,6 +17,7 @@ from burnscope.pricing import ModelEntry, PricePeriod, PricingError, PricingTabl
 from burnscope.providers.openai_compat import ChatClient
 from burnscope.providers.registry import get_provider
 from burnscope.runner import RunPlan, RunResult, Target, run_all
+from burnscope.store import DEFAULT_DB, RunStore
 from burnscope.tasks import load_tasks
 
 STALE_AFTER_DAYS = 30  # warn when a price was last checked longer ago than this
@@ -96,6 +97,11 @@ def run(
         typer.Option(help="Stop starting runs once they'd cost this much (USD, list price)."),
     ] = None,
     env_file: Annotated[Path, typer.Option(help="File with API keys.")] = Path(".env"),
+    db: Annotated[Path, typer.Option(help="SQLite file the runs are saved to.")] = DEFAULT_DB,
+    label: Annotated[
+        str | None,
+        typer.Option(help="Name for this set of runs, e.g. 'naive' or 'fixed'."),
+    ] = None,
 ) -> None:
     """Run an agent on a task file, several times, on one or more models."""
     console = Console(width=140)
@@ -122,12 +128,18 @@ def run(
         f"Running {agent} on {len(task_file.tasks)} tasks x {repeats} repeats x "
         f"{len(plan.targets)} models = {total} runs. Costs are paid-tier list prices."
     )
+    store = RunStore(db)
+    session_id = store.new_session(
+        task_set=task_file.name, task_file=tasks, agent=agent, plan=plan, label=label
+    )
+    console.print(f"Saving to {db} (session {session_id}, label {label or '-'}).")
     first_cost: dict[Target, float] = {}
     done = 0
 
     def progress(result: RunResult) -> None:
         nonlocal done
         done += 1
+        store.save_run(session_id, result)
         cost = "-" if result.cost_usd is None else f"${result.cost_usd:.5f}"
         why = result.error if result.error else (result.check.reason if result.check else "")
         console.print(
@@ -147,8 +159,36 @@ def run(
                 highlight=False,
             )
 
-    results = asyncio.run(run_all(agent_fn, task_file, plan, backends, table, on_result=progress))
+    try:
+        results = asyncio.run(
+            run_all(agent_fn, task_file, plan, backends, table, on_result=progress)
+        )
+    finally:
+        store.close()
     console.print(_run_summary(results, plan))
+
+
+@app.command()
+def sessions(
+    db: Annotated[Path, typer.Option(help="SQLite file with saved runs.")] = DEFAULT_DB,
+) -> None:
+    """List the saved sessions (one per `burnscope run`)."""
+    if not db.is_file():
+        typer.echo(f"Error: no database at {db}. Run `burnscope run` first.", err=True)
+        raise typer.Exit(1)
+    with RunStore(db) as store:
+        rows = Table("session", "created (UTC)", "label", "tasks", "agent", "models", "runs")
+        for s in store.sessions():
+            rows.add_row(
+                s.id,
+                s.created_at.strftime("%Y-%m-%d %H:%M"),
+                s.label or "-",
+                s.task_set,
+                s.agent,
+                ", ".join(str(t) for t in s.plan.targets),
+                str(s.run_count),
+            )
+    Console(width=160).print(rows)
 
 
 def _run_summary(results: list[RunResult], plan: RunPlan) -> Table:

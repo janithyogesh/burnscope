@@ -233,3 +233,40 @@ def test_bad_agent_specs_explain_the_problem(tmp_path: Path, spec: str, message:
 
     with pytest.raises(AgentLoadError, match=message):
         load_agent(spec.format(tmp=tmp_path))
+
+
+class OneModelLimited(FakeProvider):
+    """A provider where only one model has run out of its daily quota."""
+
+    def __init__(self, limited_model: str) -> None:
+        super().__init__("google")
+        self.limited_model = limited_model
+
+    async def chat(
+        self,
+        model: str,
+        messages: Sequence[Mapping[str, Any]],
+        *,
+        tools: Sequence[Mapping[str, Any]] | None = None,
+        **params: Any,
+    ) -> CallRecord:
+        if model == self.limited_model:
+            raise ProviderCallError("daily limit", status=429)
+        return await super().chat(model, messages, tools=tools, **params)
+
+
+def test_a_rate_limited_model_does_not_stop_other_models_of_the_same_provider(
+    tmp_path: Path,
+) -> None:
+    flash = Target(provider="google", model="gemini-3.8-flash")
+    plan = RunPlan(targets=(flash, FLASH_LITE), repeats=2, concurrency={"google": 1})
+
+    results = run(tmp_path, plan, {"google": OneModelLimited("gemini-3.8-flash")})
+
+    assert [r.status for r in results if r.target == flash] == [
+        "error",
+        "skipped",
+        "skipped",
+        "skipped",
+    ]
+    assert {r.status for r in results if r.target == FLASH_LITE} == {"passed", "failed"}
