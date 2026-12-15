@@ -1,14 +1,14 @@
 # burnscope
 
 [![CI](https://github.com/janithyogesh/burnscope/actions/workflows/ci.yml/badge.svg)](https://github.com/janithyogesh/burnscope/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/janithyogesh/burnscope/blob/main/LICENSE)
 
 **Find where your AI agent burns money, and how to fix it.**
 
-![burnscope running an agent, then reporting what fixing it saved](docs/images/demo.gif)
+![burnscope running an agent, then reporting what fixing it saved](https://raw.githubusercontent.com/janithyogesh/burnscope/main/docs/images/demo.gif)
 
-> **Status: early development, not on PyPI yet.** Running agents, saving runs and the
-> terminal and HTML reports all work. Install from source (see Quickstart).
+> **Status: early (0.1).** Running agents, saving runs, three waste detectors and the
+> terminal and HTML reports work. Expect changes before 1.0.
 
 ## What it does
 
@@ -47,7 +47,7 @@ on Gemini, 1 on Groq):
 | `gemini-3.1-flash-lite` | 67% → 100% | $0.0070 → $0.0026 (2.7× cheaper) | 2% → 32% |
 | `gpt-oss-20b` (Groq) | 67% → 100% | $0.0025 → $0.0010 (2.6× cheaper) | 0% → 24% |
 
-![burnscope report comparing the naive and fixed agent](docs/images/report-light.png)
+![burnscope report comparing the naive and fixed agent](https://raw.githubusercontent.com/janithyogesh/burnscope/main/docs/images/report-light.png)
 
 The third mistake (a `max_tokens` too low for a reasoning model) didn't cut off any calls
 on these two models; on `gemini-3.8-flash`, in earlier runs, it did, and burnscope
@@ -81,9 +81,16 @@ uv run burnscope report --label naive --label fixed
 Other commands: `burnscope sessions` lists saved runs, `burnscope pricing` shows the price
 list. Runs are saved in `burnscope.db` (SQLite) unless you pass `--db`.
 
+To use it on your own agent without cloning, install it from PyPI (Python 3.11+):
+
+```bash
+pip install burnscope      # or: uv tool install burnscope
+burnscope --help
+```
+
 ### The example agent
 
-[`examples/support_bot`](examples/support_bot) is a help bot for a made-up bookshop, with
+[`examples/support_bot`](https://github.com/janithyogesh/burnscope/tree/main/examples/support_bot) is a help bot for a made-up bookshop, with
 two tools (`search_help`, `lookup_order`). `naive_agent` has three common mistakes
 **planted on purpose**, so you can check that burnscope finds them:
 
@@ -197,7 +204,7 @@ prompts to improve its products, so only send test data.
 Providers report `prompt_tokens`, `completion_tokens` and `total_tokens`, but they differ
 in what those include. burnscope splits them into non-overlapping kinds so no token is
 counted twice or missed. Measured on real responses in December 2026
-([recorded responses](tests/fixtures/responses)):
+([recorded responses](https://github.com/janithyogesh/burnscope/tree/main/tests/fixtures/responses)):
 
 | | cached input | reasoning (thinking) |
 |---|---|---|
@@ -242,4 +249,4 @@ uv run python scripts/probe_usage.py
 
 ## License
 
-[MIT](LICENSE)
+[MIT](https://github.com/janithyogesh/burnscope/blob/main/LICENSE)
