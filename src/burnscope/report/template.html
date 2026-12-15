@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>burnscope report</title>
+<style>
+  :root {
+    --bg: #f7f6f2; --surface: #ffffff; --ink: #1c1b18; --muted: #6b6860; --line: #e4e1d8;
+    --accent: #0f766e; --accent-soft: #e3f2ef; --warn: #b45309; --warn-soft: #fdf1e3;
+    --bad: #b91c1c; --good: #15803d;
+    --k1: #94a3b8; --k2: #0f766e; --k3: #7c3aed; --k4: #2563eb; --k5: #d97706;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #141412; --surface: #1d1c19; --ink: #ecebe6; --muted: #a19e95; --line: #34322d;
+      --accent: #2dd4bf; --accent-soft: #123631; --warn: #f59e0b; --warn-soft: #3a2a12;
+      --bad: #f87171; --good: #4ade80;
+      --k1: #64748b; --k2: #2dd4bf; --k3: #a78bfa; --k4: #60a5fa; --k5: #fbbf24;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #141412; --surface: #1d1c19; --ink: #ecebe6; --muted: #a19e95; --line: #34322d;
+    --accent: #2dd4bf; --accent-soft: #123631; --warn: #f59e0b; --warn-soft: #3a2a12;
+    --bad: #f87171; --good: #4ade80;
+    --k1: #64748b; --k2: #2dd4bf; --k3: #a78bfa; --k4: #60a5fa; --k5: #fbbf24;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 980px; margin: 0 auto; padding: 40px 16px 64px; }
+  header .eyebrow { color: var(--accent); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; font-size: 13px; }
+  h1 { font-size: 34px; line-height: 1.15; margin: 6px 0 8px; letter-spacing: -.01em; }
+  h2 { font-size: 22px; margin: 48px 0 6px; }
+  .sub { color: var(--muted); margin: 0 0 16px; }
+  .meta { color: var(--muted); font-size: 14px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-top: 16px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
+  .big { font-size: 40px; font-weight: 700; color: var(--accent); line-height: 1.1; }
+  .big small { font-size: 18px; font-weight: 600; color: var(--ink); }
+  .model { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 13px; color: var(--muted); }
+  .row { display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid var(--line); padding-top: 10px; margin-top: 12px; font-size: 15px; }
+  .row b { font-variant-numeric: tabular-nums; }
+  .finding { display: grid; grid-template-columns: 64px 1fr; gap: 16px; margin-top: 16px; }
+  .rank { width: 48px; height: 48px; border-radius: 50%; background: var(--warn-soft); color: var(--warn); display: grid; place-items: center; font-weight: 700; font-size: 20px; }
+  .finding h3 { margin: 0; font-size: 18px; }
+  .saving { color: var(--warn); font-weight: 700; }
+  .finding ul { margin: 10px 0; padding-left: 20px; }
+  .finding li { margin: 3px 0; overflow-wrap: anywhere; }
+  .fix { background: var(--accent-soft); border-radius: 10px; padding: 10px 14px; margin-top: 10px; }
+  .fix b { color: var(--accent); }
+  .note { color: var(--muted); font-size: 13px; margin-top: 8px; }
+  .ok { color: var(--good); font-weight: 600; }
+  .chart { position: relative; height: 340px; }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { color: var(--muted); font-weight: 600; }
+  footer { margin-top: 56px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); padding-top: 16px; }
+  footer li { margin: 4px 0; }
+  @media (max-width: 560px) {
+    h1 { font-size: 27px; } .big { font-size: 32px; }
+    .finding { grid-template-columns: 1fr; } .rank { width: 40px; height: 40px; font-size: 17px; }
+  }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="eyebrow">burnscope report</div>
+  <h1>Where this agent burns money{% if report.comparison %}, and what fixing it saved{% endif %}</h1>
+  <p class="meta">
+    {{ report.labels | length }} run set{{ "s" if report.labels | length != 1 }}
+    {%- for g in report.labels %}{{ ":" if loop.first else "," }} <b>{{ g.label }}</b> ({{ g.runs | length }} runs){% endfor %}.
+    Costs are {{ report.price_basis }} prices, even where runs used a free tier.
+    Generated {{ report.generated_at.strftime("%Y-%m-%d %H:%M UTC") }}{% if report.source %} from {{ report.source }}{% endif %}.
+  </p>
+</header>
+
+{% if report.comparison and report.comparison.changes %}
+{% set c = report.comparison %}
+<section>
+  <h2>{{ c.before }} → {{ c.after }}</h2>
+  <p class="sub">Same tasks, same models. Cost per successful task counts every run, failed ones included.</p>
+  <div class="cards">
+  {% for ch in c.changes %}
+    <div class="card">
+      <div class="model">{{ ch.target }}</div>
+      <div class="big">{{ ch.cost_per_success_ratio | ratio }}</div>
+      <div>per successful task</div>
+      <div class="row"><span>Cost per success</span><b>{{ ch.before.cost_per_success | money }} → {{ ch.after.cost_per_success | money }}</b></div>
+      <div class="row"><span>Success rate</span><b>{{ ch.before.success_rate | percent }} → {{ ch.after.success_rate | percent }}</b></div>
+      <div class="row"><span>Cached input</span><b>{{ ch.before.cache_hit_share | percent }} → {{ ch.after.cache_hit_share | percent }}</b></div>
+    </div>
+  {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% for g in report.labels %}
+<section>
+  <h2>What burnscope found in <i>{{ g.label }}</i></h2>
+  {% if g.findings %}
+  <p class="sub">Ranked by estimated saving. Each detector works on its own, so the savings can overlap and are not added up.</p>
+  {% for f in g.findings %}
+  <div class="card finding">
+    <div class="rank">{{ loop.index }}</div>
+    <div>
+      <h3>{{ f.title }}</h3>
+      <div class="model">{{ f.target }} · {{ f.affected_runs }} of {{ f.total_runs }} runs</div>
+      <p style="margin:8px 0 0">Estimated saving: <span class="saving">{{ f.share_of_cost | percent }} of cost</span> ({{ f.estimated_saving_usd | money(5) }} over these runs)</p>
+      <ul>{% for e in f.evidence %}<li>{{ e }}</li>{% endfor %}</ul>
+      <div class="fix"><b>Fix:</b> {{ f.fix }}</div>
+      <div class="note">{{ f.saving_note }}</div>
+    </div>
+  </div>
+  {% endfor %}
+  {% else %}
+  <p class="ok">No waste found by the current detectors.</p>
+  {% endif %}
+
+  <div class="card" style="margin-top:16px">
+    <div class="scroll">
+    <table>
+      <tr><th>model</th><th>runs</th><th>success</th><th>per success</th><th>p50 per run</th><th>p90 per run</th><th>calls</th><th>cached input</th></tr>
+      {% for m in g.metrics %}
+      <tr>
+        <td class="model">{{ m.target }}</td><td>{{ m.runs }}</td><td>{{ m.success_rate | percent }}</td>
+        <td>{{ m.cost_per_success | money }}</td><td>{{ m.p50_cost | money }}</td><td>{{ m.p90_cost | money }}</td>
+        <td>{{ m.calls }}</td><td>{{ m.cache_hit_share | percent }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+    </div>
+    {% if g.skipped %}<div class="note">{{ g.skipped }} run{{ "s" if g.skipped != 1 }} left out: skipped (spend cap or provider limit) or never reached the model.</div>{% endif %}
+  </div>
+</section>
+{% endfor %}
+
+<section>
+  <h2>Cost of every run</h2>
+  <p class="sub">Each dot is one run. The same task can cost very different amounts; failed runs still cost money.</p>
+  <div class="card"><div class="chart"><canvas id="runs" aria-label="Cost of every run"></canvas></div></div>
+
+  <h2>Where the money goes</h2>
+  <p class="sub">Average cost per run, split by token kind.</p>
+  <div class="card"><div class="chart"><canvas id="tokens" aria-label="Average cost per run by token kind"></canvas></div></div>
+</section>
+
+<footer>
+  <ul>
+    <li>Prices: {{ report.price_basis }}, looked up for the UTC date each call started.</li>
+    <li>Cost per successful task = total cost of all runs (failed and errored included) ÷ runs that passed their check.</li>
+    <li>Savings are estimates from the recorded calls; each finding says how its saving was worked out.</li>
+    <li>Made with burnscope {{ version }}.</li>
+  </ul>
+</footer>
+</main>
+
+<script src="{{ chart_js }}"></script>
+<script>
+(function () {
+  if (!window.Chart) return;  // offline: tables and findings still show
+  const data = {{ chart_json | safe }};
+  const css = getComputedStyle(document.documentElement);
+  const v = (name) => css.getPropertyValue(name).trim();
+  Chart.defaults.color = v("--muted");
+  Chart.defaults.borderColor = v("--line");
+  Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+  const money = (x) => "$" + x.toFixed(4);
+
+  const groups = [...new Set(data.runs.map((r) => r.group))];
+  const statusColour = { passed: v("--good"), failed: v("--bad"), error: v("--warn") };
+  const jitter = (i) => ((i * 0.6180339) % 1 - 0.5) * 0.5;
+  const statuses = ["passed", "failed", "error"];
+  new Chart(document.getElementById("runs"), {
+    type: "scatter",
+    data: {
+      datasets: statuses.map((s) => ({
+        label: s,
+        data: data.runs.map((r, i) => ({ r, i })).filter((p) => p.r.status === s)
+          .map((p) => ({ x: groups.indexOf(p.r.group) + jitter(p.i), y: p.r.cost, run: p.r })),
+        backgroundColor: statusColour[s],
+        pointRadius: 6, pointHoverRadius: 8,
+      })).filter((d) => d.data.length),
+    },
+    options: {
+      maintainAspectRatio: false,
+      scales: {
+        x: { min: -0.6, max: groups.length - 0.4, ticks: { stepSize: 1, autoSkip: false,
+             callback: (value) => Number.isInteger(value) ? groups[value] : "" }, grid: { display: false } },
+        y: { beginAtZero: true, title: { display: true, text: "cost per run (USD)" }, ticks: { callback: money } },
+      },
+      plugins: { tooltip: { callbacks: { label: (ctx) => {
+        const r = ctx.raw.run; return `${r.task}: ${money(r.cost)}, ${r.calls} calls, ${r.status}`; } } } },
+    },
+  });
+
+  const kinds = [["uncached_input", "uncached input", "--k1"], ["cached_input", "cached input", "--k2"],
+                 ["cache_write", "cache writes", "--k3"], ["output", "output", "--k4"], ["reasoning", "reasoning", "--k5"]];
+  new Chart(document.getElementById("tokens"), {
+    type: "bar",
+    data: {
+      labels: data.tokens.map((t) => t.group),
+      datasets: kinds.filter(([k]) => data.tokens.some((t) => t[k] > 0)).map(([k, label, colour]) => ({
+        label, data: data.tokens.map((t) => t[k]), backgroundColor: v(colour), borderRadius: 3,
+      })),
+    },
+    options: {
+      indexAxis: "y", maintainAspectRatio: false,
+      scales: { x: { stacked: true, ticks: { callback: money } }, y: { stacked: true, grid: { display: false } } },
+      plugins: { tooltip: { callbacks: { label: (ctx) => `${ctx.dataset.label}: ${money(ctx.raw)}` } } },
+    },
+  });
+})();
+</script>
+</body>
+</html>

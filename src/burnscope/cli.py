@@ -16,6 +16,9 @@ from burnscope.data import load_default_pricing
 from burnscope.pricing import ModelEntry, PricePeriod, PricingError, PricingTable, load_pricing
 from burnscope.providers.openai_compat import ChatClient
 from burnscope.providers.registry import get_provider
+from burnscope.report.data import build_report
+from burnscope.report.html import write_html
+from burnscope.report.terminal import print_report
 from burnscope.runner import RunPlan, RunResult, Target, run_all
 from burnscope.store import DEFAULT_DB, RunStore
 from burnscope.tasks import load_tasks
@@ -166,6 +169,34 @@ def run(
     finally:
         store.close()
     console.print(_run_summary(results, plan))
+
+
+@app.command()
+def report(
+    db: Annotated[Path, typer.Option(help="SQLite file with saved runs.")] = DEFAULT_DB,
+    label: Annotated[
+        list[str] | None,
+        typer.Option(help="Label to report on; give two to compare (before, then after)."),
+    ] = None,
+    out: Annotated[Path, typer.Option(help="HTML file to write.")] = Path("burnscope-report.html"),
+) -> None:
+    """Summarise saved runs in the terminal and write an HTML report with ranked fixes."""
+    if not db.is_file():
+        typer.echo(f"Error: no database at {db}. Run `burnscope run` first.", err=True)
+        raise typer.Exit(1)
+    with RunStore(db) as store:
+        unknown = sorted(set(label or ()) - set(store.labels()))
+        if unknown:
+            known = ", ".join(store.labels()) or "none"
+            typer.echo(
+                f"Error: no runs with label {', '.join(unknown)} (labels: {known}).", err=True
+            )
+            raise typer.Exit(1)
+        data = build_report(store, load_default_pricing(), labels=label, source=str(db))
+    console = Console(width=140)
+    print_report(data, console)
+    write_html(data, out)
+    console.print(f"\nHTML report: {out.resolve()}", markup=False, highlight=False)
 
 
 @app.command()

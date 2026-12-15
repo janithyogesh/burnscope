@@ -69,8 +69,17 @@ def _sum_costs(costs: Sequence[CostBreakdown]) -> CostBreakdown:
 
 
 def completed(results: Sequence[RunResult]) -> list[RunResult]:
-    """Runs that actually started (not skipped)."""
-    return [r for r in results if r.status != "skipped"]
+    """Runs that actually reached the model.
+
+    Skipped runs are left out, and so are runs that errored before any model call
+    (e.g. the provider's daily limit was already used up): they say nothing about the
+    agent and cost nothing.
+    """
+    return [
+        r
+        for r in results
+        if r.status != "skipped" and not (r.status == "error" and not r.recording.calls)
+    ]
 
 
 def targets_in(results: Sequence[RunResult]) -> list[Target]:

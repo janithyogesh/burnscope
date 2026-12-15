@@ -8,6 +8,7 @@ license-files = ["LICENSE"]
 authors = [{ name = "Janith Yogesh Rathuge" }]
 requires-python = ">=3.11"
 dependencies = [
+    "jinja2>=3.1.6",
     "openai>=3.65.0",
     "pydantic>=2.14.2",
     "python-dotenv>=1.2.4",
