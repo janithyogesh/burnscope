@@ -5,30 +5,124 @@
 
 **Find where your AI agent burns money, and how to fix it.**
 
-> **Status: early development.** `burnscope --version` and `burnscope pricing` work, and
-> the Python API can already call Groq and Gemini and record every call. This README
-> describes what Version 1 will do.
+> **Status: early development, not on PyPI yet.** Running agents, saving runs and the
+> terminal and HTML reports all work. Install from source (see Quickstart).
 
-## What it will do
+## What it does
 
 Point burnscope at an agent and a small set of sample tasks. It runs each task several
 times on a few models, records every model call, checks which runs succeeded, and
 produces a report with:
 
-- **Waste findings from real recorded runs.** Each finding has a cause, a suggested fix
-  and an estimated saving. For example:
-  - prompt cache missed on most calls because something that changes (like a timestamp)
-    sits at the start of the prompt
-  - the same tool called with the same arguments several times in one run
-  - runs hitting the output token limit with no final answer
-  - steps where a cheaper model would likely be enough
-- **Cost per successful task** per model, including retries and failed runs.
-- **Cost spread:** median (p50) and worst-case (p90) cost per run.
-- **Token breakdown:** uncached input, cached input, cache writes, output and reasoning
-  tokens.
+- **Waste findings from real recorded runs.** Each finding has a cause, the evidence, a
+  suggested fix and an estimated saving. Today it finds:
+  - **prompt cache misses:** something that changes (like a timestamp) sits at the start
+    of the prompt, so the provider's cache never matches and the long part is paid for
+    in full on every call
+  - **repeated tool calls:** the same tool called with the same arguments several times
+    in one run
+  - **output-limit hits:** calls cut off by `max_tokens`, often with no final answer
+- **Cost per successful task** per model, including failed runs (a failed run still
+  costs money).
+- **Cost spread:** median (p50) and worst-case (p90) cost per run, because the same task
+  can cost very different amounts from one run to the next.
+- **Token breakdown:** uncached input, cached input, output and reasoning tokens.
+- **Before/after comparison:** label two sets of runs (e.g. `naive` and `fixed`) and see
+  what a fix really changed.
 
-Version 1 works with free API tiers (Groq, Google AI Studio, local Ollama) and shows what
-the same runs *would* cost at published paid rates.
+It works with free API tiers (Groq, Google AI Studio) and shows what the same runs
+*would* cost at published paid rates.
+
+## Example result
+
+The [example support bot](#the-example-agent) has three mistakes planted on purpose.
+burnscope found two of them in the recorded runs, and fixing all three made each
+successful answer about 2.6× cheaper on both models (December 2026, 3 tasks; 3 runs each
+on Gemini, 1 on Groq):
+
+| model | success, naive → fixed | cost per successful task | cached input |
+|---|---|---|---|
+| `gemini-3.1-flash-lite` | 67% → 100% | $0.0070 → $0.0026 (2.7× cheaper) | 2% → 32% |
+| `gpt-oss-20b` (Groq) | 67% → 100% | $0.0025 → $0.0010 (2.6× cheaper) | 0% → 24% |
+
+![burnscope report comparing the naive and fixed agent](docs/images/report-light.png)
+
+The third mistake (a `max_tokens` too low for a reasoning model) didn't cut off any calls
+on these two models; on `gemini-3.8-flash`, in earlier runs, it did, and burnscope
+flagged it. Costs are tiny because the tasks are tiny: what matters is the ratio, which
+scales with traffic.
+
+## Quickstart
+
+Requires [uv](https://docs.astral.sh/uv/) and a free API key (see [API keys](#api-keys)).
+
+```bash
+git clone https://github.com/janithyogesh/burnscope.git
+cd burnscope
+uv sync
+echo "GEMINI_API_KEY=your-key" > .env
+
+# Run the example agent's 3 tasks, 2 times each, and save the runs
+uv run burnscope run examples/support_bot/tasks.yaml \
+    --agent examples/support_bot/agent.py:naive_agent \
+    --model google/gemini-3.1-flash-lite --label naive
+
+# Same tasks with the fixed agent
+uv run burnscope run examples/support_bot/tasks.yaml \
+    --agent examples/support_bot/agent.py:fixed_agent \
+    --model google/gemini-3.1-flash-lite --label fixed
+
+# Compare: terminal summary + burnscope-report.html
+uv run burnscope report --label naive --label fixed
+```
+
+Other commands: `burnscope sessions` lists saved runs, `burnscope pricing` shows the price
+list. Runs are saved in `burnscope.db` (SQLite) unless you pass `--db`.
+
+### The example agent
+
+[`examples/support_bot`](examples/support_bot) is a help bot for a made-up bookshop, with
+two tools (`search_help`, `lookup_order`). `naive_agent` has three common mistakes
+**planted on purpose**, so you can check that burnscope finds them:
+
+1. the system prompt starts with the current time to the second, so the prompt cache
+   never matches
+2. it keeps only the latest tool exchange, so the model forgets and repeats lookups
+3. `max_tokens` is set low, so reasoning models run out before answering
+
+`fixed_agent` is the same agent with those three things fixed.
+
+### Your own agent
+
+An agent is one async function. Make every model call through `ctx.chat`, which takes the
+same arguments as an OpenAI-style chat request and records the call:
+
+```python
+from burnscope.agent import AgentContext
+
+
+async def my_agent(task_input: str, ctx: AgentContext) -> str | None:
+    record = await ctx.chat([{"role": "user", "content": task_input}])
+    return record.content  # the final answer, or None if there isn't one
+```
+
+Tasks go in a YAML file. Each task has an input and a check that decides if the answer
+passed: `exact`, `contains`, or your own Python function:
+
+```yaml
+name: my-tasks
+tasks:
+  - id: capital
+    input: What is the capital of France?
+    check: {contains: Paris}
+  - id: refund
+    input: Can I return order 1093?
+    check: {python: "checks.py:refund_ok"}  # def refund_ok(answer, task) -> bool
+```
+
+Then run it with `--agent my_agent.py:my_agent`. `--repeats` sets the runs per task and
+model, `--model` can be given several times, and `--max-cost` stops starting new runs
+once they would cost more than that (at list price).
 
 ## Prices
 
@@ -117,19 +211,20 @@ report that is missing means 0 cached tokens.
 Free tiers have tight limits, so a 429 ("too many requests") is retried: burnscope waits
 as long as the provider asks (Groq's `retry-after`, Gemini's `retryDelay`), otherwise
 1s, 2s, 4s, ... with some randomness. If asked to wait more than a minute (likely a
-daily limit), it stops with a clear message. A bad key or unknown model is never
-retried.
+daily limit), burnscope stops sending runs to that model, says why, and carries on with
+the other models. A bad key or unknown model is never retried.
+
+Free-tier limits we hit while building this (December 2026): Groq's `gpt-oss-20b` allows
+about 8,000 tokens a minute and 200,000 a day, so long prompts wait about 35 s between
+calls; Gemini `gemini-3.8-flash` allowed only a handful of calls a day;
+`gemini-3.1-flash-lite` was the easiest to work with.
 
 ## Development
 
 Requires [uv](https://docs.astral.sh/uv/) and Python 3.11+.
 
 ```bash
-git clone https://github.com/janithyogesh/burnscope.git
-cd burnscope
 uv sync                     # create .venv and install everything
-
-uv run burnscope --version  # try the CLI
 uv run pytest               # tests
 uv run ruff check           # lint
 uv run ruff format          # format

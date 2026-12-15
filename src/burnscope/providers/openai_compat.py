@@ -99,8 +99,8 @@ class ChatClient:
             request["tools"] = list(tools)
 
         retry_wait = 0.0
+        started_at = self._now()  # the first attempt: a retried call starts when it was asked
         for attempt in range(1, self.retry.max_attempts + 1):
-            started_at = self._now()
             start = self._perf_counter()
             try:
                 raw = await self._client.chat.completions.with_raw_response.create(

@@ -20,7 +20,7 @@ import json
 import statistics
 from collections.abc import Sequence
 
-from burnscope.analysis.detectors._common import dollars, runs_by_target, runs_cost, share
+from burnscope.analysis.detectors._common import dollars, plural, runs_by_target, runs_cost, share
 from burnscope.analysis.findings import Finding
 from burnscope.models import TokenUsage
 from burnscope.pricing import PricingTable
@@ -119,7 +119,7 @@ def detect_cache_misses(results: Sequence[RunResult], pricing: PricingTable) -> 
         before, after, _ = changed[0]
         total = runs_cost(runs)
         source = (
-            f"the median share in this model's calls that did get cache hits ({len(hits)})"
+            f"the median among this model's {plural(len(hits), 'call')} that did get cache hits"
             if hits
             else "an assumption: no cache hits were seen for this model"
         )

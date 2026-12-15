@@ -203,7 +203,7 @@ def test_the_cache_share_comes_from_calls_that_did_hit_the_cache() -> None:
     (finding,) = detect_cache_misses(runs, PRICING)
 
     assert "40% of its prompt" in finding.saving_note
-    assert "median share in this model's calls that did get cache hits (1)" in finding.saving_note
+    assert "the median among this model's 1 call that did get cache hits" in finding.saving_note
 
 
 def test_a_stable_prompt_start_is_not_reported_even_without_cache_hits() -> None:

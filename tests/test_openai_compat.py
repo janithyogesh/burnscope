@@ -2,7 +2,7 @@
 
 import asyncio
 import json
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -162,6 +162,16 @@ def test_a_rate_limit_waits_as_long_as_retry_after_says() -> None:
 
     assert fake.sleeps == [2.0]
     assert (record.attempts, record.retry_wait_s) == (2, 2.0)
+
+
+def test_a_retried_call_starts_when_its_first_attempt_started() -> None:
+    fake = Fake("groq", error(429, **{"retry-after": "2"}), ok(recorded_body("groq", "short")))
+    clock = iter([START, START + timedelta(seconds=5)])
+    fake.client._now = lambda: next(clock)
+
+    record = fake.chat(model="openai/gpt-oss-20b", messages=ASK)
+
+    assert record.started_at == START
 
 
 def test_a_gemini_rate_limit_waits_for_its_retry_delay() -> None:
