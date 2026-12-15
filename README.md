@@ -5,6 +5,8 @@
 
 **Find where your AI agent burns money, and how to fix it.**
 
+![burnscope running an agent, then reporting what fixing it saved](docs/images/demo.gif)
+
 > **Status: early development, not on PyPI yet.** Running agents, saving runs and the
 > terminal and HTML reports all work. Install from source (see Quickstart).
 

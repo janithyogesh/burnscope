@@ -176,6 +176,20 @@ def test_the_report_command_prints_a_summary_and_writes_html(tmp_path: Path) -> 
     assert out.read_text(encoding="utf-8").startswith("<!DOCTYPE html>")
 
 
+def test_the_report_fits_the_terminal_width_and_shows_the_path_as_given(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    db = fill(tmp_path / "b.db")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("COLUMNS", "90")
+
+    result = CliRunner().invoke(app, ["report", "--db", str(db), "--out", "report.html"])
+
+    assert result.exit_code == 0, result.output
+    assert max(len(line) for line in result.output.splitlines()) <= 90
+    assert "HTML report: report.html" in result.output
+
+
 def test_the_report_command_rejects_an_unknown_label(tmp_path: Path) -> None:
     db = fill(tmp_path / "b.db")
 

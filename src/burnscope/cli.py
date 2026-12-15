@@ -1,6 +1,8 @@
 """Command-line interface for burnscope."""
 
 import asyncio
+import os
+import sys
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Annotated
@@ -31,6 +33,18 @@ app = typer.Typer(
     help="Find where your AI agent burns money, and how to fix it.",
     no_args_is_help=True,
 )
+
+
+def _console(piped_width: int = 140) -> Console:
+    """A console as wide as the terminal (or $COLUMNS).
+
+    When the output is piped to a file and $COLUMNS is not set, there is no width to
+    follow, so use a wide fixed one instead of Rich's default of 80, which would wrap
+    the tables.
+    """
+    if os.environ.get("COLUMNS") or sys.stdout.isatty():
+        return Console()
+    return Console(width=piped_width)
 
 
 def _version_callback(value: bool) -> None:
@@ -76,7 +90,7 @@ def pricing(
         typer.echo(f"Error: {error}", err=True)
         raise typer.Exit(1) from None
 
-    console = Console(width=140)
+    console = _console()
     console.print(f"Prices on {day} in USD per million tokens ({table.price_basis}).")
     console.print(_price_table(table, day, today))
     warnings = _warnings(table, day, today)
@@ -107,7 +121,7 @@ def run(
     ] = None,
 ) -> None:
     """Run an agent on a task file, several times, on one or more models."""
-    console = Console(width=140)
+    console = _console()
     try:
         task_file = load_tasks(tasks)
         agent_fn = load_agent(agent)
@@ -193,10 +207,10 @@ def report(
             )
             raise typer.Exit(1)
         data = build_report(store, load_default_pricing(), labels=label, source=str(db))
-    console = Console(width=140)
+    console = _console()
     print_report(data, console)
     write_html(data, out)
-    console.print(f"\nHTML report: {out.resolve()}", markup=False, highlight=False)
+    console.print(f"\nHTML report: {out}", markup=False, highlight=False)
 
 
 @app.command()
@@ -219,7 +233,7 @@ def sessions(
                 ", ".join(str(t) for t in s.plan.targets),
                 str(s.run_count),
             )
-    Console(width=160).print(rows)
+    _console(160).print(rows)
 
 
 def _run_summary(results: list[RunResult], plan: RunPlan) -> Table:
