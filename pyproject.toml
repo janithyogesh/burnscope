@@ -1,6 +1,6 @@
 [project]
 name = "burnscope"
-version = "0.1.1"
+version = "0.1.2"
 description = "Find where your AI agent burns money, and how to fix it."
 readme = "README.md"
 license = "MIT"

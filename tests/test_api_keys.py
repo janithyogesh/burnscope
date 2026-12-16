@@ -20,6 +20,29 @@ def test_the_key_is_read_from_a_dotenv_file(
     assert load_api_key(GROQ, env).get_secret_value() == "from-file"
 
 
+@pytest.mark.parametrize("encoding", ["utf-8-sig", "utf-16"])
+def test_a_dotenv_file_written_by_windows_powershell_is_read(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, encoding: str
+) -> None:
+    # PowerShell 5.1's `echo GROQ_API_KEY=... > .env` writes UTF-16; others add a UTF-8 BOM.
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    env = tmp_path / ".env"
+    env.write_text("GROQ_API_KEY=from-file\r\n", encoding=encoding)
+
+    assert load_api_key(GROQ, env).get_secret_value() == "from-file"
+
+
+def test_an_unreadable_dotenv_file_says_how_to_fix_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    env = tmp_path / ".env"
+    env.write_bytes(b"GROQ_API_KEY=caf\xe9\n")  # Latin-1, not UTF-8
+
+    with pytest.raises(MissingApiKeyError, match="not saved as UTF-8"):
+        load_api_key(GROQ, env)
+
+
 def test_an_environment_variable_wins_over_the_dotenv_file(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

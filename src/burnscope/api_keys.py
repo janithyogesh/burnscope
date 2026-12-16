@@ -28,10 +28,30 @@ def load_api_key(provider: ProviderInfo, env_file: Path = DEFAULT_ENV_FILE) -> S
     name = provider.key_variable
     value = os.environ.get(name)
     if not value and env_file.is_file():
-        value = dotenv_values(env_file).get(name)
+        try:
+            value = dotenv_values(env_file, encoding=_env_file_encoding(env_file)).get(name)
+        except UnicodeDecodeError as error:
+            raise MissingApiKeyError(
+                f"Could not read {env_file}: it is not saved as UTF-8 text. Save it as "
+                f"UTF-8 (e.g. in VS Code or Notepad) with a line '{name}=...'."
+            ) from error
     if not value or not value.strip():
         raise MissingApiKeyError(
             f"No API key for {provider.name}. Set {name} in your environment or add a line "
             f"'{name}=...' to {env_file}. You can create a free key at {provider.key_url}."
         )
     return SecretStr(value.strip())
+
+
+def _env_file_encoding(env_file: Path) -> str:
+    """The .env file's text encoding.
+
+    Windows PowerShell 5.1 writes `echo KEY=... > .env` as UTF-16 (the file starts with
+    a byte-order mark), and some editors add a mark to UTF-8 files; read both.
+    """
+    start = env_file.read_bytes()[:3]
+    if start.startswith((b"\xff\xfe", b"\xfe\xff")):
+        return "utf-16"
+    if start == b"\xef\xbb\xbf":
+        return "utf-8-sig"
+    return "utf-8"

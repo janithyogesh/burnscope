@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2
+
+- API keys in a `.env` file written by Windows PowerShell 5.1 (`echo KEY=... > .env`,
+  which saves UTF-16) are now read; other unreadable files give a clear message instead
+  of a crash.
+
 ## 0.1.1
 
 - Model names in terminal tables are no longer cut short ("google/gemini…") in narrow
