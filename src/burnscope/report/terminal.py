@@ -1,7 +1,7 @@
 """A short terminal summary of a report, with Rich."""
 
 from rich.console import Console, Group, RenderableType
-from rich.table import Table
+from rich.table import Column, Table
 from rich.text import Text
 
 from burnscope.report.data import Comparison, LabelReport, ReportData
@@ -10,6 +10,12 @@ from burnscope.report.data import Comparison, LabelReport, ReportData
 def money(value: float | None, digits: int = 4) -> str:
     """'$0.0024', or '-' when there is no value."""
     return "-" if value is None else f"${value:.{digits}f}"
+
+
+def model_column() -> Column:
+    """The 'model' column. Model names are never cut short or wrapped: in a narrow
+    terminal the other columns wrap their headers instead."""
+    return Column("model", no_wrap=True)
 
 
 def percent(value: float) -> str:
@@ -36,12 +42,12 @@ def print_report(report: ReportData, console: Console | None = None) -> None:
 
 def _comparison(comparison: Comparison) -> Table:
     table = Table(
-        "model",
+        model_column(),
         f"success {comparison.before}",
         f"success {comparison.after}",
         f"per success {comparison.before}",
         f"per success {comparison.after}",
-        "change",
+        Column("change", no_wrap=True),
         title=f"{comparison.before} vs {comparison.after}",
         title_justify="left",
     )
@@ -64,7 +70,7 @@ def _comparison(comparison: Comparison) -> Table:
 
 def _label(group: LabelReport) -> list[RenderableType]:
     table = Table(
-        "model",
+        model_column(),
         "runs",
         "success",
         "per success",

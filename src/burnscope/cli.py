@@ -20,7 +20,7 @@ from burnscope.providers.openai_compat import ChatClient
 from burnscope.providers.registry import get_provider
 from burnscope.report.data import build_report
 from burnscope.report.html import write_html
-from burnscope.report.terminal import print_report
+from burnscope.report.terminal import model_column, print_report
 from burnscope.runner import RunPlan, RunResult, Target, run_all
 from burnscope.store import DEFAULT_DB, RunStore
 from burnscope.tasks import load_tasks
@@ -237,7 +237,9 @@ def sessions(
 
 
 def _run_summary(results: list[RunResult], plan: RunPlan) -> Table:
-    summary = Table("model", "runs", "passed", "failed", "errors", "skipped", "cost (list price)")
+    summary = Table(
+        model_column(), "runs", "passed", "failed", "errors", "skipped", "cost (list price)"
+    )
     for target in plan.targets:
         mine = [r for r in results if r.target == target]
         costs = [r.cost_usd for r in mine if r.cost_usd is not None]
@@ -254,7 +256,7 @@ def _run_summary(results: list[RunResult], plan: RunPlan) -> Table:
 
 
 def _price_table(table: PricingTable, day: date, today: date) -> Table:
-    rows = Table("model", "input", "cached input", "output", "basis", "checked", "notes")
+    rows = Table(model_column(), "input", "cached input", "output", "basis", "checked", "notes")
     for provider, models in table.providers.items():
         for name, entry in models.models.items():
             label = f"{provider}/{name}"

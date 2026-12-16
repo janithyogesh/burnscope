@@ -247,6 +247,18 @@ Tests never use the network. To re-record the provider responses the tests use (
 uv run python scripts/probe_usage.py
 ```
 
+### Releasing
+
+Releases are published to PyPI by [a GitHub Actions workflow](https://github.com/janithyogesh/burnscope/blob/main/.github/workflows/release.yml)
+using PyPI trusted publishing, so no PyPI token is stored anywhere. To release:
+
+```bash
+uv version 0.1.2                 # bump the version (also updates uv.lock)
+# add the changes to CHANGELOG.md, commit and push
+git tag -a v0.1.2 -m "burnscope 0.1.2"
+git push origin v0.1.2           # the workflow checks, builds and publishes
+```
+
 ## License
 
 [MIT](https://github.com/janithyogesh/burnscope/blob/main/LICENSE)

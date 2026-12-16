@@ -136,6 +136,16 @@ def test_the_terminal_summary_shows_comparison_and_fixes(tmp_path: Path) -> None
     assert "No waste found in fixed." in text
 
 
+@pytest.mark.parametrize("width", [80, 100])
+def test_model_names_are_never_cut_short_in_a_narrow_terminal(tmp_path: Path, width: int) -> None:
+    console = Console(width=width, record=True)
+    console.print(render(report(tmp_path)))
+    table_rows = [line for line in console.export_text().splitlines() if line.startswith("│")]
+
+    assert max(len(line) for line in table_rows) <= width
+    assert all("google/gemini-3.1-flash-lite" in row for row in table_rows if "google/" in row)
+
+
 def test_the_html_report_has_the_headline_findings_and_chart_data(tmp_path: Path) -> None:
     page = render_html(report(tmp_path))
 
